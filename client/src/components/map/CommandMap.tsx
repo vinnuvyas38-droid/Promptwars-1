@@ -106,7 +106,7 @@ export const CommandMap = memo(function CommandMap({
   className?: string;
 }) {
   const {
-    theme,
+
     suppliers,
     vehicles,
     vehicleTrails,
