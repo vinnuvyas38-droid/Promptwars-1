@@ -1,0 +1,17 @@
+{
+  "name": "reliefgrid",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ReliefGrid - AI-powered emergency response and supply chain coordination platform",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "start:server": "npm --prefix server start",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "test:coverage": "npm --prefix server run test:coverage && npm --prefix client run test:coverage"
+  }
+}
