@@ -40,21 +40,21 @@ function createVehicleDivIcon(vehicle: Vehicle, isFocused: boolean): L.DivIcon {
     vehicle.status === 'blocked'
       ? '#f43f5e'
       : vehicle.status === 'enroute'
-      ? '#06b6d4'
-      : vehicle.status === 'assigned'
-      ? '#8b5cf6'
-      : '#10b981';
+        ? '#06b6d4'
+        : vehicle.status === 'assigned'
+          ? '#8b5cf6'
+          : '#10b981';
 
   const glyph =
     vehicle.type === 'drone'
       ? '✦'
       : vehicle.type === 'boat'
-      ? '⛵'
-      : vehicle.type === 'bike'
-      ? '⚡'
-      : vehicle.type === 'van'
-      ? 'V'
-      : 'T';
+        ? '⛵'
+        : vehicle.type === 'bike'
+          ? '⚡'
+          : vehicle.type === 'van'
+            ? 'V'
+            : 'T';
 
   const ring = isFocused ? 'box-shadow: 0 0 0 6px rgba(6,182,212,0.4), 0 4px 14px rgba(0,0,0,0.6);' : 'box-shadow: 0 4px 12px rgba(0,0,0,0.55);';
 
@@ -117,10 +117,7 @@ export const CommandMap = memo(function CommandMap({
     clearFocusedVehicle,
   } = useAppData();
 
-  const tileUrl =
-    theme === 'dark'
-      ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-      : 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+  const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
   const focusedVehicle = useMemo(
     () => vehicles.find((v) => v._id === focusedVehicleId),
