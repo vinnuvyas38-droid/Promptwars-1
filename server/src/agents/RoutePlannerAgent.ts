@@ -14,6 +14,9 @@ export interface RoutePlannerOutput {
   candidates: RouteCandidate[];
 }
 
+/**
+ * Evaluates OSRM candidate routes against active DisasterZone polygons and generates safe lateral detours.
+ */
 export class RoutePlannerAgent implements IAgent<RoutePlannerContext, RoutePlannerOutput> {
   readonly name = 'RoutePlannerAgent';
 

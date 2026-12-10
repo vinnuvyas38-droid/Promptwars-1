@@ -12,6 +12,9 @@ export interface WeatherMonitorOutput {
   maxWindKmh: number;
 }
 
+/**
+ * Polls Open-Meteo for relief center sectors and activates GeoJSON DisasterZones when thresholds are exceeded.
+ */
 export class WeatherMonitorAgent implements IAgent<AgentContext, WeatherMonitorOutput> {
   readonly name = 'WeatherMonitorAgent';
 

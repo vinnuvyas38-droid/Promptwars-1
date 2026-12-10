@@ -1,11 +1,16 @@
 import { env } from '../config/env';
+import { AGENT_LIMITS } from '../config/constants';
 import { getGlobalSettings } from '../models/Setting';
+import { logger } from '../utils/logger';
 import { fleetTrackerAgent } from './FleetTrackerAgent';
 import { orderCoordinatorAgent } from './OrderCoordinatorAgent';
 import { replanningAgent } from './ReplanningAgent';
 import { AgentContext, recordAgentDecision, setAgentRunning } from './types';
 import { weatherMonitorAgent } from './WeatherMonitorAgent';
 
+/**
+ * Coordinates the multi-agent detect -> plan -> act -> monitor cycle and background telemetry loops.
+ */
 class Orchestrator {
   private isCycleRunning = false;
   private lastCycleAt = 0;
@@ -20,8 +25,8 @@ class Orchestrator {
     coordination: unknown;
   }> {
     const now = Date.now();
-    // Debounce rapid scheduled/event bursts within 4s
-    if (this.isCycleRunning || (trigger === 'scheduled' && now - this.lastCycleAt < 4000)) {
+    // Debounce rapid scheduled/event bursts
+    if (this.isCycleRunning || (trigger === 'scheduled' && now - this.lastCycleAt < AGENT_LIMITS.ORCHESTRATOR_DEBOUNCE_MS)) {
       return {
         correlationId: 'skipped-debounced',
         replanning: { skipped: true },
@@ -111,7 +116,7 @@ class Orchestrator {
       }
     }, env.WEATHER_POLL_INTERVAL_MS);
 
-    console.log('[Orchestrator] Multi-agent & fleet simulator loops started');
+    logger.info('Orchestrator', 'Multi-agent & fleet simulator loops started');
   }
 
   stopLoops(): void {

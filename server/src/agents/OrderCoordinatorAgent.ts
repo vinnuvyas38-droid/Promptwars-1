@@ -22,6 +22,9 @@ export interface OrderCoordinatorOutput {
   awaitingApproval: number;
 }
 
+/**
+ * Pairs prioritized relief needs with optimal suppliers, vehicles, and safe routes using structured LLM reasoning.
+ */
 export class OrderCoordinatorAgent implements IAgent<AgentContext, OrderCoordinatorOutput> {
   readonly name = 'OrderCoordinatorAgent';
 

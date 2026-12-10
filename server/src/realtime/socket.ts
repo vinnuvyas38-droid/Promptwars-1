@@ -1,6 +1,7 @@
 import { Server as HttpServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 import { env } from '../config/env';
+import { logger } from '../utils/logger';
 
 let io: SocketIOServer | null = null;
 
@@ -17,14 +18,14 @@ export function initSocket(httpServer: HttpServer): SocketIOServer {
   });
 
   io.on('connection', (socket) => {
-    console.log(`[Socket] Client connected: ${socket.id}`);
+    logger.info('Socket', `Client connected: ${socket.id}`);
     socket.emit('system:connected', {
       status: 'connected',
       timestamp: new Date().toISOString(),
     });
 
     socket.on('disconnect', () => {
-      console.log(`[Socket] Client disconnected: ${socket.id}`);
+      logger.info('Socket', `Client disconnected: ${socket.id}`);
     });
   });
 

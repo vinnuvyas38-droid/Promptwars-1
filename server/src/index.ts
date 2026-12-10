@@ -6,6 +6,7 @@ import { initSocket } from './realtime/socket';
 import { orchestrator } from './agents/Orchestrator';
 import { Supplier } from './models';
 import { seedDatabase } from './scripts/seed';
+import { logger } from './utils/logger';
 
 async function bootstrap() {
   await connectDB();
@@ -14,7 +15,7 @@ async function bootstrap() {
   const supplierCount = await Supplier.countDocuments();
   if (supplierCount === 0 && (getDbMode() === 'memory' || env.NODE_ENV === 'development')) {
     const counts = await seedDatabase();
-    console.log('[Bootstrap] Auto-seeded Bengaluru dataset:', counts);
+    logger.info('Bootstrap', 'Auto-seeded Bengaluru dataset', counts);
   }
 
   const app = createApp();
@@ -24,11 +25,11 @@ async function bootstrap() {
   orchestrator.startLoops();
 
   server.listen(env.PORT, () => {
-    console.log(`[Server] ReliefGrid API + Socket.IO listening on http://localhost:${env.PORT}`);
+    logger.info('Server', `ReliefGrid API + Socket.IO listening on http://localhost:${env.PORT}`);
   });
 
   const shutdown = async () => {
-    console.log('[Server] Shutting down gracefully...');
+    logger.info('Server', 'Shutting down gracefully...');
     orchestrator.stopLoops();
     server.close(async () => {
       await disconnectDB();

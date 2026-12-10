@@ -8,7 +8,10 @@ import hpp from 'hpp';
 import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { env } from './config/env';
+import { API_RATE_LIMIT } from './config/constants';
 import { getDbMode } from './config/db';
+import { AppError } from './utils/AppError';
+import { logger } from './utils/logger';
 import apiRoutes from './routes';
 
 export function createApp() {
@@ -36,7 +39,7 @@ export function createApp() {
           callback(null, true);
           return;
         }
-        callback(new Error('CORS policy blocked origin'));
+        callback(AppError.forbidden('CORS policy blocked origin'));
       },
       credentials: true,
     })
@@ -47,8 +50,8 @@ export function createApp() {
   app.use(hpp());
 
   const apiLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 240,
+    windowMs: API_RATE_LIMIT.WINDOW_MS,
+    max: API_RATE_LIMIT.MAX_REQUESTS,
     standardHeaders: true,
     legacyHeaders: false,
     message: { error: 'Too many requests, please try again shortly.' },
@@ -82,14 +85,10 @@ export function createApp() {
     res.status(404).json({ error: 'Endpoint not found' });
   });
 
-  app.use((err: Error & { statusCode?: number }, _req: Request, res: Response, next: NextFunction) => {
+  app.use((err: Error & { statusCode?: number; code?: string }, _req: Request, res: Response, next: NextFunction) => {
     void next;
-    const statusCode = err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
-    if (env.NODE_ENV !== 'production') {
-      console.error('[HTTP Error]', err);
-    } else {
-      console.error('[HTTP Error]', err.message);
-    }
+    const statusCode = err instanceof AppError ? err.statusCode : err.statusCode && err.statusCode >= 400 && err.statusCode < 600 ? err.statusCode : 500;
+    logger.error('HTTP', err.message, env.NODE_ENV !== 'production' ? { stack: err.stack } : undefined);
     res.status(statusCode).json({
       error: env.NODE_ENV === 'production' && statusCode >= 500 ? 'Internal server error' : err.message || 'Internal server error',
     });

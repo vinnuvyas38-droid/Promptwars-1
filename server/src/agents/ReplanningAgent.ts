@@ -8,6 +8,9 @@ export interface ReplanningOutput {
   reassignedVehicles: number;
 }
 
+/**
+ * Detects blocked vehicles or hazard-overlapping routes and autonomously reroutes or reassigns active orders.
+ */
 export class ReplanningAgent implements IAgent<AgentContext, ReplanningOutput> {
   readonly name = 'ReplanningAgent';
 

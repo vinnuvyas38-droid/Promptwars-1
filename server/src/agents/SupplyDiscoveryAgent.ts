@@ -77,6 +77,9 @@ export interface SupplyDiscoveryContext extends AgentContext {
   radiusKm?: number;
 }
 
+/**
+ * Discovers and ranks active regional suppliers using MongoDB 2dsphere geo queries, stock coverage, and reliability.
+ */
 export class SupplyDiscoveryAgent implements IAgent<SupplyDiscoveryContext, RankedSupplier[]> {
   readonly name = 'SupplyDiscoveryAgent';
 

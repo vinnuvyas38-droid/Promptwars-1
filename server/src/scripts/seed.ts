@@ -11,6 +11,7 @@ import {
 } from '../models';
 import { createCirclePolygon } from '../utils/geo';
 import { hashPassword } from '../utils/jwt';
+import { logger } from '../utils/logger';
 
 export async function seedDatabase(): Promise<{
   suppliers: number;
@@ -1092,7 +1093,7 @@ export async function seedDatabase(): Promise<{
 async function runCliSeed() {
   await connectDB();
   const counts = await seedDatabase();
-  console.log(`[Seed] Completed (${getDbMode()} mode):`, counts);
+  logger.info('Seed', `Completed (${getDbMode()} mode)`, counts);
   await disconnectDB();
 }
 

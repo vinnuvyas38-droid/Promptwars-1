@@ -227,7 +227,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
 
     const onAgentLog = (log: AgentLog) => {
       setAgentLogs((prev) => [log, ...prev].slice(0, 120));
-      api.getAgentStatuses().then((r) => setAgentStatuses(r.data)).catch(() => {});
+      api.getAgentStatuses().then((r) => setAgentStatuses(r.data)).catch((err: unknown) => {
+        console.warn('[AgentStatus] Refresh failed:', (err as Error).message);
+      });
     };
 
     const onAlertNew = (alert: Alert) => {
@@ -279,7 +281,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
-    void api.logout().catch(() => {});
+    void api.logout().catch((err: unknown) => {
+      console.warn('[Auth] Logout request failed:', (err as Error).message);
+    });
     setAuthToken(null);
     setUser(null);
     localStorage.removeItem('reliefgrid_user');

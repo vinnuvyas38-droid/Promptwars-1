@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  Camera,
   CheckCircle2,
   Columns3,
   Download,
@@ -11,9 +10,9 @@ import {
 } from 'lucide-react';
 import { useAppData } from '../context/AppDataContext';
 import { exportToCsv } from '../lib/exportCsv';
-import { formatTimeAgo } from '../lib/utils';
 import type { Order } from '../types';
-import { Badge, Button, Drawer, EmptyState, GlassCard } from '../components/ui/primitives';
+import { OrderDetailDrawer } from '../components/orders/OrderDetailDrawer';
+import { Badge, Button, EmptyState, GlassCard } from '../components/ui/primitives';
 
 const COLUMNS: Array<{ key: string; title: string; statuses: Order['status'][] }> = [
   { key: 'proposed', title: 'Proposed / Approval', statuses: ['proposed'] },
@@ -50,9 +49,6 @@ export function OrdersPage() {
   const [priorityFilter, setPriorityFilter] = useState<string>('ALL');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
-  const [proofRecipient, setProofRecipient] = useState('Center Officer');
-  const [proofPhoto, setProofPhoto] = useState('');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -75,26 +71,14 @@ export function OrdersPage() {
     }
   };
 
-  const handleReject = async (orderId: string) => {
-    const reason = rejectReason.trim() || 'Corridor hazard exceeds acceptable safety threshold';
+  const handleReject = async (orderId: string, reason: string) => {
     setBusyId(orderId);
     try {
       await rejectOrder(orderId, reason);
-      setRejectReason('');
       setSelectedOrder(null);
     } finally {
       setBusyId(null);
     }
-  };
-
-  const handleProofFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') setProofPhoto(reader.result);
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleExportCsv = () => {
@@ -121,15 +105,16 @@ export function OrdersPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Relief Orders Board</h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
             Explainable AI dispatch plans, human-in-the-loop approvals/rejections, and proof of delivery.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search aria-hidden="true" className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
+              aria-label="Search orders by ID, item, or destination"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search order, item, center..."
@@ -138,6 +123,7 @@ export function OrdersPage() {
           </div>
 
           <select
+            aria-label="Filter orders by priority"
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             className="rounded-xl border border-slate-300/60 dark:border-slate-700/70 bg-slate-900/40 dark:bg-slate-900 px-3 py-1.5 text-xs outline-none"
@@ -153,9 +139,11 @@ export function OrdersPage() {
             <Download className="h-3.5 w-3.5" /> Export CSV
           </Button>
 
-          <div className="inline-flex rounded-xl border border-slate-300/60 dark:border-slate-700/70 p-0.5">
+          <div role="group" aria-label="Orders view switcher" className="inline-flex rounded-xl border border-slate-300/60 dark:border-slate-700/70 p-0.5">
             <button
+              type="button"
               onClick={() => setView('kanban')}
+              aria-pressed={view === 'kanban'}
               className={`px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer ${
                 view === 'kanban' ? 'bg-cyan-500/20 text-cyan-400' : 'text-slate-400'
               }`}
@@ -163,7 +151,9 @@ export function OrdersPage() {
               <Columns3 className="h-3.5 w-3.5" /> Kanban
             </button>
             <button
+              type="button"
               onClick={() => setView('table')}
+              aria-pressed={view === 'table'}
               className={`px-2.5 py-1 rounded-lg text-xs flex items-center gap-1.5 cursor-pointer ${
                 view === 'table' ? 'bg-cyan-500/20 text-cyan-400' : 'text-slate-400'
               }`}
@@ -187,7 +177,7 @@ export function OrdersPage() {
             return (
               <div key={col.key} className="space-y-3">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400">{col.title}</span>
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300">{col.title}</span>
                   <span className="rounded-full bg-slate-800/80 px-2 py-0.5 text-[11px] font-mono text-cyan-400">
                     {colOrders.length}
                   </span>
@@ -198,6 +188,7 @@ export function OrdersPage() {
                     <GlassCard
                       key={order._id}
                       hover
+                      ariaLabel={`Inspect order ${order.orderNumber}`}
                       onClick={() => setSelectedOrder(order)}
                       className="p-4 space-y-2.5"
                     >
@@ -210,7 +201,7 @@ export function OrdersPage() {
                         {getEntityName(order.destinationCenterId, 'Relief Center')}
                       </div>
 
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300">
                         {order.items.map((i) => `${i.quantity} ${i.unit} ${i.item}`).join(', ')}
                       </div>
 
@@ -264,13 +255,13 @@ export function OrdersPage() {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200/60 dark:border-slate-800 text-[11px] font-mono uppercase text-slate-400">
               <tr>
-                <th className="p-3.5">Order ID</th>
-                <th className="p-3.5">Destination</th>
-                <th className="p-3.5">Supplies</th>
-                <th className="p-3.5">Priority</th>
-                <th className="p-3.5">Status</th>
-                <th className="p-3.5">Risk / ETA</th>
-                <th className="p-3.5 text-right">Action</th>
+                <th scope="col" className="p-3.5">Order ID</th>
+                <th scope="col" className="p-3.5">Destination</th>
+                <th scope="col" className="p-3.5">Supplies</th>
+                <th scope="col" className="p-3.5">Priority</th>
+                <th scope="col" className="p-3.5">Status</th>
+                <th scope="col" className="p-3.5">Risk / ETA</th>
+                <th scope="col" className="p-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200/40 dark:divide-slate-800/70">
@@ -282,7 +273,7 @@ export function OrdersPage() {
                 >
                   <td className="p-3.5 font-mono font-bold text-cyan-400">{order.orderNumber}</td>
                   <td className="p-3.5 font-medium">{getEntityName(order.destinationCenterId, 'Relief Center')}</td>
-                  <td className="p-3.5 text-slate-500 dark:text-slate-400">
+                  <td className="p-3.5 text-slate-500 dark:text-slate-300">
                     {order.items.map((i) => `${i.quantity} ${i.item}`).join(', ')}
                   </td>
                   <td className="p-3.5">
@@ -316,151 +307,14 @@ export function OrdersPage() {
         </GlassCard>
       )}
 
-      {/* Order Detail Slide-Over Drawer with Explainable AI + Approve/Reject + Delivery Proof */}
-      <Drawer
-        open={Boolean(selectedOrder)}
+      <OrderDetailDrawer
+        order={selectedOrder}
+        busyId={busyId}
         onClose={() => setSelectedOrder(null)}
-        title={selectedOrder?.orderNumber ?? 'Order Details'}
-        subtitle={selectedOrder ? `Created by ${selectedOrder.createdBy} · ${formatTimeAgo(selectedOrder.createdAt)}` : ''}
-      >
-        {selectedOrder && (
-          <div className="space-y-5 text-xs">
-            <div className="grid grid-cols-3 gap-3">
-              <GlassCard className="p-3">
-                <div className="text-slate-400 text-[10px]">DISTANCE</div>
-                <div className="font-mono text-base font-bold mt-0.5">{selectedOrder.route.distanceKm} km</div>
-              </GlassCard>
-              <GlassCard className="p-3">
-                <div className="text-slate-400 text-[10px]">EST. ETA</div>
-                <div className="font-mono text-base font-bold mt-0.5">{selectedOrder.route.etaMin} min</div>
-              </GlassCard>
-              <GlassCard className="p-3">
-                <div className="text-slate-400 text-[10px]">RISK SCORE</div>
-                <div className={`font-mono text-base font-bold mt-0.5 ${selectedOrder.route.riskScore >= 65 ? 'text-rose-400' : 'text-emerald-400'}`}>
-                  {selectedOrder.route.riskScore}/100
-                </div>
-              </GlassCard>
-            </div>
-
-            {/* Explainable AI: Why this decision? */}
-            {selectedOrder.decisionExplanation && (
-              <GlassCard className="p-4 border-violet-500/30 bg-violet-500/5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold flex items-center gap-1.5 text-violet-300">
-                    <HelpCircle className="h-4 w-4" /> Why this decision?
-                  </span>
-                  <Badge tone="violet">Priority {selectedOrder.decisionExplanation.priorityScore}/100</Badge>
-                </div>
-                <p className="text-[11px] leading-relaxed text-slate-300">
-                  {selectedOrder.decisionExplanation.summary}
-                </p>
-                {selectedOrder.decisionExplanation.alternativesConsidered?.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-slate-800">
-                    <div className="text-[10px] font-mono uppercase text-slate-400">Alternatives Evaluated &amp; Rejected</div>
-                    {selectedOrder.decisionExplanation.alternativesConsidered.map((alt, i) => (
-                      <div key={i} className="rounded-xl bg-slate-950/60 p-2.5 space-y-1 border border-slate-800/80">
-                        <div className="flex items-center justify-between font-semibold">
-                          <span>{alt.supplierName}</span>
-                          <span className="font-mono text-[10px] text-rose-400">
-                            Risk {alt.riskScore} · Match {alt.matchScore}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-slate-400">{alt.rejectedReason}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </GlassCard>
-            )}
-
-            {/* Human-in-the-loop Approval / Rejection */}
-            {selectedOrder.approvalRequired && selectedOrder.status === 'proposed' && (
-              <GlassCard className="p-4 border-amber-500/30 bg-amber-500/5 space-y-3">
-                <div className="font-bold text-amber-300">Human Command Sign-Off Required</div>
-                <input
-                  value={rejectReason}
-                  onChange={(e) => setRejectReason(e.target.value)}
-                  placeholder="Optional rejection reason (e.g. Bridge submerged)..."
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950/50 px-3 py-2 outline-none"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <Button onClick={() => handleApprove(selectedOrder._id)} disabled={busyId === selectedOrder._id}>
-                    <CheckCircle2 className="h-4 w-4" /> Approve
-                  </Button>
-                  <Button variant="danger" onClick={() => handleReject(selectedOrder._id)} disabled={busyId === selectedOrder._id}>
-                    <XCircle className="h-4 w-4" /> Reject
-                  </Button>
-                </div>
-              </GlassCard>
-            )}
-
-            {/* Delivery Proof Upload or Display */}
-            {selectedOrder.deliveryProof?.confirmedAt ? (
-              <GlassCard className="p-4 border-emerald-500/30 bg-emerald-500/5 space-y-2">
-                <div className="font-bold text-emerald-400">Verified Delivery Proof</div>
-                <div className="text-[11px]">
-                  Signed by: <span className="font-semibold">{selectedOrder.deliveryProof.recipientName}</span> ·{' '}
-                  <span className="font-mono">{new Date(selectedOrder.deliveryProof.confirmedAt).toLocaleString()}</span>
-                </div>
-                {selectedOrder.deliveryProof.photoDataUrl && (
-                  <img
-                    src={selectedOrder.deliveryProof.photoDataUrl}
-                    alt="Delivery proof"
-                    className="h-36 w-full object-cover rounded-xl border border-slate-700"
-                  />
-                )}
-              </GlassCard>
-            ) : (
-              ['in_transit', 'dispatched', 'rerouted'].includes(selectedOrder.status) && (
-                <GlassCard className="p-4 space-y-2.5">
-                  <div className="font-bold">Confirm Delivery with Proof</div>
-                  <input
-                    value={proofRecipient}
-                    onChange={(e) => setProofRecipient(e.target.value)}
-                    placeholder="Recipient Officer Name"
-                    className="w-full rounded-xl border border-slate-700 bg-transparent px-3 py-1.5 outline-none"
-                  />
-                  <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-700 p-2.5 cursor-pointer hover:border-cyan-500/50">
-                    <Camera className="h-4 w-4 text-cyan-400" />
-                    <span>{proofPhoto ? 'Photo Attached ✓' : 'Upload Handover Photo'}</span>
-                    <input type="file" accept="image/*" onChange={handleProofFile} className="hidden" />
-                  </label>
-                  <Button
-                    size="sm"
-                    className="w-full"
-                    onClick={async () => {
-                      await deliverOrder(selectedOrder._id, {
-                        recipientName: proofRecipient,
-                        notes: 'Verified via Command Center',
-                        photoDataUrl: proofPhoto || undefined,
-                      });
-                      setProofPhoto('');
-                      setSelectedOrder(null);
-                    }}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Mark Delivered with Proof
-                  </Button>
-                </GlassCard>
-              )
-            )}
-
-            <div className="space-y-2">
-              <div className="font-bold uppercase tracking-wider text-[11px] text-slate-400">Execution Timeline</div>
-              <div className="space-y-2.5 border-l-2 border-cyan-500/30 pl-4 ml-1.5">
-                {selectedOrder.timeline.map((entry, idx) => (
-                  <div key={idx} className="space-y-0.5">
-                    <div className="flex items-center justify-between">
-                      <Badge tone={statusTone(entry.status)}>{entry.status.toUpperCase()}</Badge>
-                      <span className="font-mono text-[10px] text-slate-400">{formatTimeAgo(entry.time)}</span>
-                    </div>
-                    <p className="text-[11px] text-slate-400">{entry.note}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-      </Drawer>
+        onApprove={handleApprove}
+        onReject={handleReject}
+        onDeliver={deliverOrder}
+      />
     </div>
   );
 }

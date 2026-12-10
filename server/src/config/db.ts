@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from './env';
+import { logger } from '../utils/logger';
 
 let memoryServer: { getUri: () => string; stop: () => Promise<boolean | void> } | null = null;
 let dbMode: 'atlas' | 'memory' | 'disconnected' = 'disconnected';
@@ -20,7 +21,7 @@ export async function connectDB(): Promise<void> {
         serverSelectionTimeoutMS: 8000,
       });
       dbMode = 'atlas';
-      console.log(`[DB] Connected to MongoDB (${mongoose.connection.name})`);
+      logger.info('DB', `Connected to MongoDB (${mongoose.connection.name})`);
       return;
     } catch (err) {
       if (env.NODE_ENV === 'production') {
@@ -37,7 +38,7 @@ export async function connectDB(): Promise<void> {
   const uri = instance.getUri();
   await mongoose.connect(uri);
   dbMode = 'memory';
-  console.log('[DB] Connected to in-memory MongoDB instance');
+  logger.info('DB', 'Connected to in-memory MongoDB instance');
 }
 
 export async function disconnectDB(): Promise<void> {

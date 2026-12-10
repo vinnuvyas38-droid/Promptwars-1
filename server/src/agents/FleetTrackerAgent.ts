@@ -42,6 +42,9 @@ function interpolateAlongPath(coords: number[][], progress: number): { point: [n
   };
 }
 
+/**
+ * Simulates and tracks live GPS vehicle progression along assigned routes and flags blocked units.
+ */
 export class FleetTrackerAgent implements IAgent<AgentContext, FleetTrackerOutput> {
   readonly name = 'FleetTrackerAgent';
   private lastEmitAt = 0;
